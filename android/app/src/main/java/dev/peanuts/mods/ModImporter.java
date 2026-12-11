@@ -83,6 +83,14 @@ public final class ModImporter {
                     + "an Atmosphère-layout folder (atmosphere/contents/<title ID>/...), a Ryujinx-layout folder with one mod (mods/contents/<title ID>/<mod>/...), or its zip.");
             if (layout.mismatchedTitleId != null) return Result.fail("This mod is for title ID " + layout.mismatchedTitleId + ", not this game ("
                     + titleId.toUpperCase(Locale.ROOT) + "). Not imported.");
+            // The add-on's own folder picked (or a zip named after it), romfs/ right inside: the bare layout, whose only sign of the add-on is the picked
+            // name. Its files are that add-on's, as when the folder above it is picked (#633, #2569): over the game's own they crashed the game at its start
+            int picked = addOnIndex(staging.getName(), titleId);
+            if (picked == 0 && displayName != null) picked = addOnIndex(displayName.trim(), titleId);
+            if (picked > 0 && staging.equals(layout.root) && layout.addOns.isEmpty() && layout.romfs != null && layout.romfs.isDirectory()) {
+                layout.addOns.put(picked, layout.romfs);
+                layout.romfs = null;
+            }
             String npdmId = layout.exefs == null ? null : npdmTitleId(new File(layout.exefs, "main.npdm"));
             if (npdmId != null && !npdmId.equalsIgnoreCase(titleId)) return Result.fail("This mod is for another game: its exefs/main.npdm is for title ID "
                     + npdmId + ", not this game (" + titleId.toUpperCase(Locale.ROOT) + "). Not installed.");

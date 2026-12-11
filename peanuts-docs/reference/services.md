@@ -1327,3 +1327,11 @@ Most service calls can be found before they crash, before the first boot or the 
 - **Fix:** `hle_swkbd.c` now hooks the UTF-8 `InlineKeyboard` callbacks (`ikb_str_arg_u8`, converting the entered text to UTF-8) and `SetUtf8Mode`, tracks `has_words` in `SetUserWordInfo` / `UnsetUserWordInfo` behind the opt-in `game.tsv` key `ikb_word_guard` (`off` by default) so `released_due` only fires when words were actually registered for games that enable it, and supports an optional per-game `game.tsv` key `ikb_appear_delay` (`0` default = `1` tick, range `0..120`, overridden by `DM_SWKBD_INLINE_DELAY`) for games that need extra `Calc` ticks between `Appear` and the host input box.
 - **Found on:** Monster Hunter Stories 2: Wings of Ruin (`0100E21011446000`, `1.5.2`, profile in #1429).
 <!-- PEANUTS end -->
+
+### A mod picked as its DLC's own folder crashes the game at its start
+
+- **Symptom:** a mod for a DLC, added by picking the folder named after the DLC's title ID itself (`romfs` right inside it), installs, and the game then crashes before its title. The start's log has the mod under `DM_ROMFS_OVERLAY` and no `DM_AOC_OVERLAY_<n>` line (GitHub issue #2569: `DM_ROMFS_OVERLAY=…/mods/010055D009F79002/romfs:…`, then `CRASH sig=11 addr=0x8`).
+- **Cause:** `ModImporter` read a DLC's title ID only from a folder inside what was picked ([issue 633](https://github.com/igawa6/peanuts-native/issues/633)). The DLC's own folder picked is the bare layout, whose only sign of the DLC is the picked name, so its files were installed as the game's own and read in place of them.
+- **Fix:** `ModImporter.importFrom` takes the picked folder's name, or the name the pick came with, as that sign too: a bare `romfs` under a name that is one of the game's DLC title IDs goes to `aoc/<n>/romfs`. A mod installed before this stays as it is: delete it and add it again.
+- **Check:** `peanuts/tests/test_mod_importer.py` `test_the_add_ons_own_folder_picked_is_that_add_ons_files` and `test_the_games_own_folder_picked_is_still_the_games_files`. Not run on a device.
+- **Found on:** the log of GitHub issue #2569 (app 0.2.0). Applies to every game with DLC.

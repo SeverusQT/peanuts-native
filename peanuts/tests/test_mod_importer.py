@@ -301,6 +301,21 @@ public final class ModImporterTest {
         self.assertTrue((self.mod_dir('Outfits') / 'aoc' / '2' / 'romfs' / 'Data' / 'outfit.bin').is_file())
         self.assertFalse((self.mod_dir('Outfits') / 'romfs').exists())   # never over the game's own files
 
+    def test_the_add_ons_own_folder_picked_is_that_add_ons_files(self):
+        self.title = '010055D009F78000'
+        self.write('romfs/Data/outfit.bin')   # the folder 010055D009F79002 itself picked, or a zip named after it: only the name says add-on (#2569)
+        out = self.run_import('010055d009f79002')
+        self.assertEqual(out, 'ok: 010055d009f79002 files')
+        self.assertTrue((self.mod_dir('010055d009f79002') / 'aoc' / '2' / 'romfs' / 'Data' / 'outfit.bin').is_file())
+        self.assertFalse((self.mod_dir('010055d009f79002') / 'romfs').exists())   # never over the game's own files
+
+    def test_the_games_own_folder_picked_is_still_the_games_files(self):
+        self.title = '010055D009F78000'
+        self.write('romfs/Data/outfit.bin')
+        self.assertEqual(self.run_import('010055d009f78000'), 'ok: 010055d009f78000 files')
+        self.assertTrue((self.mod_dir('010055d009f78000') / 'romfs' / 'Data' / 'outfit.bin').is_file())
+        self.assertFalse((self.mod_dir('010055d009f78000') / 'aoc').exists())
+
     def test_an_add_on_named_folder_without_romfs_is_still_a_mod_folder(self):
         self.title = '010055D009F78000'
         self.write('010055D009F79002/exefs/main.pchtxt', b'@nsobid-00\n')   # named like an add-on, but holds code, not add-on files
